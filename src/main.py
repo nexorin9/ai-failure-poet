@@ -46,7 +46,8 @@ def run_pipeline(
     client: DalleClient,
     explainer: ExplanationGenerator,
     prompts: list,
-    verbose: bool = False
+    verbose: bool = False,
+    max_retries: int = 1
 ) -> list:
     """
     Run the complete failure poetry pipeline.
@@ -56,6 +57,7 @@ def run_pipeline(
         explainer: ExplanationGenerator instance for poetic explanations
         prompts: List of prompt dictionaries or strings
         verbose: Whether to print detailed output
+        max_retries: Maximum retry attempts for image generation
 
     Returns:
         List of complete results with prompt, image result, and explanation
@@ -73,7 +75,7 @@ def run_pipeline(
             print(f"\n[{i}/{len(prompts)}] Generating image for: {prompt_text[:60]}...")
 
         # Step 1: Generate image (expected to fail)
-        image_result = generate_image_with_retry(client, prompt_text, max_retries=1)
+        image_result = generate_image_with_retry(client, prompt_text, max_retries=max_retries)
 
         if not image_result["success"]:
             if verbose:
@@ -247,19 +249,8 @@ Examples:
     else:
         prompts = [generate_absurd_prompt(args.theme) for _ in range(args.count)]
 
-    # Note: retries are handled in run_pipeline with max_retries=1 for quick testing
-    # For production use, adjust the default in dalle_client.py or pass custom client
-
-    # Run pipeline
-    if args.verbose:
-        print(f"AI Failure Poet")
-        print("=" * 50)
-        print(f"Theme: {args.theme}")
-        print(f"Count: {len(prompts)}")
-        print(f"Retries: {args.retries}")
-        print("-" * 50)
-
-    results = run_pipeline(client, explainer, prompts, args.verbose)
+    # Run pipeline with the specified number of retries
+    results = run_pipeline(client, explainer, prompts, args.verbose, max_retries=args.retries)
 
     # Save results if output directory specified
     if args.output:
